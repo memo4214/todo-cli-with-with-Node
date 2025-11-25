@@ -1,8 +1,9 @@
+// src/command.js
 import inquirer from 'inquirer';
 import { initDB, readDB, writeDB } from './db.js';
 
 initDB();
-
+// Main menu function
 async function mainMenu() {
   const { action } = await inquirer.prompt([
     {
@@ -12,7 +13,7 @@ async function mainMenu() {
       choices: ['add', 'edit', 'delete', 'view', 'complete', 'exit']
     }
   ]);
-
+// Handle user action
   switch (action) {
     case 'add':
       await handleAddTask();
