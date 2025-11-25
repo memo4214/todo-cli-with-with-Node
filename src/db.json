@@ -2,7 +2,12 @@
   "todos": [
     {
       "id": 1,
-      "text": "adham",
+      "text": "buy a car",
+      "completed": false
+    },
+    {
+      "id": 2,
+      "text": "mohannad",
       "completed": false
     }
   ]

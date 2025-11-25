@@ -81,6 +81,7 @@ async function handleEditTask() {
   task.text = newText.trim();
   writeDB(db);
   console.log(`Task [${id}] updated successfully to: "${task.text}"`);
+  console.log(task);
   await mainMenu();
 }
 
