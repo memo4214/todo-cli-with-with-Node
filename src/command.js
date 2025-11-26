@@ -1,19 +1,66 @@
 // src/command.js
 import inquirer from 'inquirer';
+import fs from 'fs';
 import { initDB, readDB, writeDB } from './db.js';
+import { register, login, getCurrentUser } from './auth.js';
 
 initDB();
-// Main menu function
-async function mainMenu() {
+
+  async function authMenu() {
   const { action } = await inquirer.prompt([
     {
       type: 'list',
       name: 'action',
-      message: 'Select an action (add, edit, delete, view, complete, exit):',
-      choices: ['add', 'edit', 'delete', 'view', 'complete', 'exit']
+      message: 'Welcome! Please choose:',
+      choices: ['login', 'register', 'exit']
     }
   ]);
-// Handle user action
+
+  switch (action) {
+    case 'login':
+      const loginData = await inquirer.prompt([
+        { type: 'input', name: 'username', message: 'Enter username:' },
+        { type: 'password', name: 'password', message: 'Enter password:' }
+      ]);
+      login(loginData.username, loginData.password);
+      if (getCurrentUser()) {
+        await mainMenu();
+      } else {
+        await authMenu();
+      }
+      break;
+
+    case 'register':
+      const regData = await inquirer.prompt([
+        { type: 'input', name: 'username', message: 'Choose a username:' },
+        { type: 'password', name: 'password', message: 'Choose a password:' }
+      ]);
+      register(regData.username, regData.password);
+      await authMenu();
+      break;
+
+    case 'exit':
+      console.log('Goodbye!');
+      process.exit(0);
+  }
+}
+
+async function mainMenu() {
+  const user = getCurrentUser();
+  if (!user) {
+    console.log("⚠️ You must login first!");
+    return await authMenu();
+  }
+
+  const { action } = await inquirer.prompt([
+    {
+      type: 'list',
+      name: 'action',
+      message: `Hello ${user}, select an action:`,
+      choices: ['add', 'edit', 'delete', 'view', 'complete', 'logout', 'exit']
+    }
+  ]);
+
   switch (action) {
     case 'add':
       await handleAddTask();
@@ -30,15 +77,17 @@ async function mainMenu() {
     case 'complete':
       await handleCompleteTask();
       break;
+    case 'logout':
+      if (fs.existsSync('./session.json')) fs.unlinkSync('./session.json');
+      console.log(" Logged out successfully.");
+      await authMenu();
+      break;
     case 'exit':
       console.log('Exiting...');
       process.exit(0);
   }
 }
 
-mainMenu();
-
-// Add task function
 async function handleAddTask() {
   const { text } = await inquirer.prompt([
     { type: 'input', name: 'text', message: 'Enter task description:' }
@@ -48,7 +97,7 @@ async function handleAddTask() {
   const newTask = {
     id: db.todos.length ? Math.max(...db.todos.map(t => t.id)) + 1 : 1,
     text: text.trim(),
-    completed: false 
+    completed: false
   };
 
   db.todos.push(newTask);
@@ -57,7 +106,6 @@ async function handleAddTask() {
   await mainMenu();
 }
 
-// Edit task function
 async function handleEditTask() {
   const db = readDB();
   if (db.todos.length === 0) {
@@ -82,11 +130,9 @@ async function handleEditTask() {
   task.text = newText.trim();
   writeDB(db);
   console.log(`Task [${id}] updated successfully to: "${task.text}"`);
-  console.log(task);
   await mainMenu();
 }
 
-// Delete task function
 async function handleDeleteTask() {
   const db = readDB();
   if (db.todos.length === 0) {
@@ -110,7 +156,6 @@ async function handleDeleteTask() {
   await mainMenu();
 }
 
-// View tasks function
 async function handleViewTasks() {
   const db = readDB();
   if (db.todos.length === 0) {
@@ -128,10 +173,8 @@ async function handleViewTasks() {
   await mainMenu();
 }
 
-// Complete task function
 async function handleCompleteTask() {
   const db = readDB();
-
   if (db.todos.length === 0) {
     console.log("No tasks found.");
     return await mainMenu();
@@ -142,15 +185,16 @@ async function handleCompleteTask() {
   ]);
 
   const taskIndex = db.todos.findIndex(t => t.id === id);
-
   if (taskIndex === -1) {
     console.log(`Task with ID ${id} not found.`);
     return await mainMenu();
   }
 
-  db.todos[taskIndex].completed = true;   
+  db.todos[taskIndex].completed = true;
   writeDB(db);
-
   console.log(`Task [${id}] marked as completed successfully.`);
   await mainMenu();
 }
+
+
+authMenu();

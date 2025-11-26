@@ -9,6 +9,11 @@
       "id": 2,
       "text": "mohannad",
       "completed": false
+    },
+    {
+      "id": 3,
+      "text": "make a cli",
+      "completed": false
     }
   ]
 }
